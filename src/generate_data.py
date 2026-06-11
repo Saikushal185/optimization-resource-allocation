@@ -23,10 +23,13 @@ def main():
     n = len(CHANNELS)
     roi = RNG.uniform(1.1, 2.6, n).round(3)          # return per $ spent
     cap = RNG.uniform(8_000, 40_000, n).round(0)     # max useful spend
+    min_spend = np.where(RNG.random(n) < 0.4,
+                         RNG.uniform(2_000, 6_000, n), 0).round(0)
     df = pd.DataFrame({
         "channel": CHANNELS,
         "roi": roi,
         "max_spend": cap,
+        "min_spend": min_spend,
     })
     OUT.parent.mkdir(parents=True, exist_ok=True)
     df.to_csv(OUT, index=False)
