@@ -1,7 +1,11 @@
-"""Budget allocation by linear programming.
+"""Budget allocation by linear programming vs a greedy heuristic.
 
-Maximize total expected return sum(roi_i * x_i) subject to a total budget and
-per-channel caps, solved exactly with scipy.optimize.linprog (HiGHS).
+Maximize total expected return  sum(roi_i * x_i)  subject to:
+  * sum(x_i) <= TOTAL_BUDGET            (budget)
+  * min_spend_i <= x_i <= max_spend_i   (per-channel floors and caps)
+
+This is a linear program, solved exactly with scipy.optimize.linprog (HiGHS).
+We compare it to a greedy heuristic (fill the highest-ROI channels first).
 """
 from pathlib import Path
 
@@ -21,6 +25,18 @@ def solve_lp(roi, lo, hi, budget):
     return res.x, -res.fun
 
 
+def solve_greedy(roi, lo, hi, budget):
+    x = lo.copy().astype(float)
+    remaining = budget - x.sum()
+    for i in np.argsort(-roi):           # highest ROI first
+        if remaining <= 0:
+            break
+        add = min(hi[i] - x[i], remaining)
+        x[i] += add
+        remaining -= add
+    return x, float(roi @ x)
+
+
 def main():
     df = pd.read_csv(DATA)
     roi = df["roi"].to_numpy()
@@ -28,12 +44,18 @@ def main():
     hi = df["max_spend"].to_numpy(dtype=float)
 
     x_lp, ret_lp = solve_lp(roi, lo, hi, TOTAL_BUDGET)
+    x_gr, ret_gr = solve_greedy(roi, lo, hi, TOTAL_BUDGET)
+
     print(f"Budget ${TOTAL_BUDGET:,.0f} across {len(df)} channels\n")
-    print(f"{'channel':<11} {'roi':>5} {'cap':>9} {'LP spend':>10}")
+    print(f"{'channel':<11} {'roi':>5} {'cap':>9} {'LP spend':>10} "
+          f"{'greedy':>10}")
     for i, ch in enumerate(df["channel"]):
-        print(f"{ch:<11} {roi[i]:>5.2f} {hi[i]:>9,.0f} {x_lp[i]:>10,.0f}")
-    print(f"\nLP optimal return = ${ret_lp:,.0f}")
-    print(f"Budget used (LP)  = ${x_lp.sum():,.0f}")
+        print(f"{ch:<11} {roi[i]:>5.2f} {hi[i]:>9,.0f} "
+              f"{x_lp[i]:>10,.0f} {x_gr[i]:>10,.0f}")
+    print(f"\nLP optimal return     = ${ret_lp:,.0f}")
+    print(f"Greedy heuristic ret. = ${ret_gr:,.0f}  "
+          f"({(ret_gr/ret_lp)*100:.2f}% of optimal)")
+    print(f"Budget used (LP)      = ${x_lp.sum():,.0f}")
 
 
 if __name__ == "__main__":
