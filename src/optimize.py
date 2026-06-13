@@ -9,12 +9,15 @@ We compare it to a greedy heuristic (fill the highest-ROI channels first).
 """
 from pathlib import Path
 
+import json
+
 import numpy as np
 import pandas as pd
 from scipy.optimize import linprog
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data" / "channels.csv"
+REPORTS = ROOT / "reports"
 TOTAL_BUDGET = 100_000.0
 
 
@@ -43,6 +46,9 @@ def main():
     lo = df["min_spend"].to_numpy(dtype=float)
     hi = df["max_spend"].to_numpy(dtype=float)
 
+    if lo.sum() > TOTAL_BUDGET:
+        raise SystemExit("Infeasible: minimum spends exceed the budget")
+
     x_lp, ret_lp = solve_lp(roi, lo, hi, TOTAL_BUDGET)
     x_gr, ret_gr = solve_greedy(roi, lo, hi, TOTAL_BUDGET)
 
@@ -56,6 +62,17 @@ def main():
     print(f"Greedy heuristic ret. = ${ret_gr:,.0f}  "
           f"({(ret_gr/ret_lp)*100:.2f}% of optimal)")
     print(f"Budget used (LP)      = ${x_lp.sum():,.0f}")
+
+    REPORTS.mkdir(exist_ok=True)
+    (REPORTS / "metrics.json").write_text(json.dumps({
+        "total_budget": TOTAL_BUDGET,
+        "lp_return": round(float(ret_lp), 2),
+        "greedy_return": round(float(ret_gr), 2),
+        "greedy_optimality_pct": round(float(ret_gr / ret_lp * 100), 3),
+        "allocation": {ch: round(float(x_lp[i]), 0)
+                       for i, ch in enumerate(df["channel"])},
+    }, indent=2))
+    print(f"\nWrote {REPORTS/'metrics.json'}")
 
 
 if __name__ == "__main__":
