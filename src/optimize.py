@@ -4,13 +4,17 @@ Maximize total expected return  sum(roi_i * x_i)  subject to:
   * sum(x_i) <= TOTAL_BUDGET            (budget)
   * min_spend_i <= x_i <= max_spend_i   (per-channel floors and caps)
 
-This is a linear program, solved exactly with scipy.optimize.linprog (HiGHS).
-We compare it to a greedy heuristic (fill the highest-ROI channels first).
+This is a linear program, solved exactly with scipy.optimize.linprog
+(HiGHS). We compare it to a greedy heuristic (fill the highest-ROI channels
+first) — which is optimal for *this* LP but breaks once realistic non-linear
+constraints appear — and run a sensitivity analysis sweeping the total budget.
 """
+import json
 from pathlib import Path
 
-import json
-
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from scipy.optimize import linprog
@@ -63,6 +67,10 @@ def main():
           f"({(ret_gr/ret_lp)*100:.2f}% of optimal)")
     print(f"Budget used (LP)      = ${x_lp.sum():,.0f}")
 
+    # Sensitivity: optimal return vs total budget
+    budgets = np.linspace(lo.sum() + 5000, hi.sum(), 25)
+    returns = [solve_lp(roi, lo, hi, b)[1] for b in budgets]
+
     REPORTS.mkdir(exist_ok=True)
     (REPORTS / "metrics.json").write_text(json.dumps({
         "total_budget": TOTAL_BUDGET,
@@ -72,7 +80,16 @@ def main():
         "allocation": {ch: round(float(x_lp[i]), 0)
                        for i, ch in enumerate(df["channel"])},
     }, indent=2))
-    print(f"\nWrote {REPORTS/'metrics.json'}")
+
+    plt.figure(figsize=(8, 5))
+    plt.plot(budgets / 1000, np.array(returns) / 1000, marker="o", ms=3)
+    plt.axvline(TOTAL_BUDGET / 1000, ls="--", color="grey",
+                label="current budget")
+    plt.xlabel("total budget ($k)"); plt.ylabel("optimal return ($k)")
+    plt.title("Sensitivity: optimal return vs budget (diminishing returns)")
+    plt.legend(); plt.tight_layout()
+    plt.savefig(REPORTS / "sensitivity.png", dpi=110)
+    print(f"\nWrote {REPORTS/'metrics.json'} and {REPORTS/'sensitivity.png'}")
 
 
 if __name__ == "__main__":
