@@ -1,0 +1,17 @@
+HOW TO RUN — Optimization: Resource Allocation
+==============================================
+
+1. Install dependencies:
+       pip install -r requirements.txt
+
+2. Generate the channel budget-allocation problem:
+       python3 src/generate_data.py
+
+3. Solve with linear programming vs a greedy heuristic:
+       python3 src/optimize.py
+
+Outputs:
+   reports/metrics.json     — LP vs greedy return, optimal allocation
+   reports/sensitivity.png  — optimal return as the total budget varies
+
+Or just run everything:  ./run.sh
