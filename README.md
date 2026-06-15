@@ -28,3 +28,28 @@ social       2.49    37,323     37,323     37,323
 podcast      2.27    30,836     30,836     30,836
 affiliate    2.18    27,624     27,624     27,624
 influencer   1.91    27,844        743        743
+display      1.57    21,110      3,474      3,474
+...
+LP optimal return     = $229,921
+Greedy heuristic ret. = $229,921  (100.00% of optimal)
+Budget used (LP)      = $100,000
+```
+
+The LP pours money into the highest-ROI channels until they hit their caps,
+then spills the remainder into the next best — fully using the budget. The
+greedy heuristic matches it exactly here, which is the *correct* result for a
+linear objective with simple bounds and a teaching point in itself.
+`reports/sensitivity.png` shows the diminishing-returns curve as budget scales.
+
+## Methods
+
+| Method | Where | Idea |
+|---|---|---|
+| Linear program | `src/optimize.py` | HiGHS exact solve of max-return LP |
+| Greedy heuristic | `src/optimize.py` | fill highest-ROI channels first |
+| Sensitivity sweep | `src/optimize.py` | re-solve across a range of budgets |
+
+## Project structure
+```
+optimization-resource-allocation/
+├── data/channels.csv       # generated channel ROI, caps, floors
