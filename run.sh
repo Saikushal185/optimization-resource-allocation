@@ -6,3 +6,5 @@ cd "$(dirname "$0")"
 pip install -r requirements.txt
 python3 src/generate_data.py
 python3 src/optimize.py
+echo ""
+echo "See reports/sensitivity.png and reports/metrics.json"
