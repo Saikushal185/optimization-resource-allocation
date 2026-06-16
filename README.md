@@ -53,3 +53,16 @@ linear objective with simple bounds and a teaching point in itself.
 ```
 optimization-resource-allocation/
 ├── data/channels.csv       # generated channel ROI, caps, floors
+├── src/
+│   ├── generate_data.py    # build the allocation instance
+│   └── optimize.py         # LP vs greedy, allocation, sensitivity plot
+├── reports/                # metrics.json, sensitivity.png
+├── requirements.txt
+├── torun.txt
+└── license.md
+```
+
+## Run it
+```bash
+./run.sh        # or see torun.txt
+```
