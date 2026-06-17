@@ -66,3 +66,7 @@ optimization-resource-allocation/
 ```bash
 ./run.sh        # or see torun.txt
 ```
+
+**Production swap**: add diminishing-returns (concave) response curves and
+solve as a convex program (cvxpy), or integer constraints (PuLP/OR-Tools) for
+indivisible buys — exactly where the greedy heuristic stops being optimal.
